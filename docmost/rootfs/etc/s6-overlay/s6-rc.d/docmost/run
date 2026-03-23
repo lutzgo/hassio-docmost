@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -e
+
+# Read HA config options
+APP_SECRET=$(bashio::config 'app_secret')
+APP_URL=$(bashio::config 'app_url')
+
+# Auto-generate secret if not set
+if [ -z "${APP_SECRET}" ]; then
+    APP_SECRET=$(cat /proc/sys/kernel/random/uuid | tr -d '-')
+    bashio::log.warning "No app_secret set. Generated: ${APP_SECRET}"
+    bashio::log.warning "Set this in the add-on config to keep sessions valid across restarts."
+fi
+
+# Wait for PostgreSQL to be ready
+bashio::log.info "Waiting for PostgreSQL..."
+until su-exec postgres psql -c '\q' 2>/dev/null; do
+    sleep 1
+done
+bashio::log.info "PostgreSQL is ready."
+
+# Wait for Redis to be ready
+bashio::log.info "Waiting for Redis..."
+until redis-cli -h 127.0.0.1 ping 2>/dev/null | grep -q PONG; do
+    sleep 1
+done
+bashio::log.info "Redis is ready."
+
+bashio::log.info "Starting Docmost..."
+bashio::log.info "App URL: ${APP_URL}"
+
+export APP_URL="${APP_URL}"
+export APP_SECRET="${APP_SECRET}"
+export DATABASE_URL="postgresql://docmost:docmost_password@127.0.0.1:5432/docmost"
+export REDIS_URL="redis://127.0.0.1:6379"
+export PORT=3000
+export STORAGE_DRIVER=local
+export FILE_UPLOAD_SIZE_LIMIT=50mb
+
+exec node /usr/local/lib/node_modules/docmost/dist/main.js

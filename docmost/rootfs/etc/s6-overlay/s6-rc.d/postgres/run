@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -e
+
+PGDATA="/data/postgres"
+
+# Initialize PostgreSQL if not already done
+if [ ! -f "${PGDATA}/PG_VERSION" ]; then
+    echo "Initializing PostgreSQL database..."
+    su-exec postgres initdb -D "${PGDATA}" --encoding=UTF8 --locale=C
+
+    # Start temporarily to create docmost user and db
+    su-exec postgres pg_ctl start -D "${PGDATA}" -w -t 30
+    su-exec postgres psql -c "CREATE USER docmost WITH PASSWORD 'docmost_password';"
+    su-exec postgres psql -c "CREATE DATABASE docmost OWNER docmost;"
+    su-exec postgres pg_ctl stop -D "${PGDATA}" -w
+fi
+
+echo "Starting PostgreSQL..."
+exec su-exec postgres postgres -D "${PGDATA}" \
+    -c listen_addresses='127.0.0.1' \
+    -c port=5432

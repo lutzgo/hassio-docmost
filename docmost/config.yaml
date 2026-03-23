@@ -1,0 +1,25 @@
+name: Docmost
+version: "1.0.0"
+slug: docmost
+description: Self-hosted collaborative wiki — open source alternative to Confluence and Notion
+url: https://github.com/lutzgo/hassio-docmost
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+map:
+  - data:rw
+ports:
+  3000/tcp: 3000
+ports_description:
+  3000/tcp: "Docmost web interface"
+options:
+  app_secret: ""
+  app_url: "http://homeassistant.local:3000"
+schema:
+  app_secret: str
+  app_url: str
+panel_icon: mdi:book-open-variant
+panel_title: Docmost
